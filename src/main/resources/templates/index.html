@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Manager</title>
+</head>
+<body>
+
+<h2>Add Task</h2>
+
+<input type="text" id="title" placeholder="Task Title">
+<br><br>
+
+<input type="text" id="description" placeholder="Task Description">
+<br><br>
+
+<input type="date" id="dueDate">
+<br><br>
+
+<input type="text" id="status" placeholder="Task Status">
+<br><br>
+
+<input type="text" id="remarks" placeholder="Task Remarks">
+<br><br>
+
+<input type="text" id="createdByName" placeholder="Created By Name">
+<br><br>
+
+<input type="text" id="createdById" placeholder="Created By Id">
+<br><br>
+
+<button onclick="addTask()">Add Task</button>
+
+<h2>Search Task</h2>
+<input type="text" id="searchKeyword" placeholder="Search by title">
+<button onclick="searchTasks()">Search</button>
+<button onclick="loadTasks()">Show All</button>
+
+<h2>All Tasks</h2>
+<ul id="taskList"></ul>
+
+<script>
+    const API = "/tasks";
+
+    function addTask() {
+        const title = document.getElementById("title").value;
+        const description = document.getElementById("description").value;
+        const dueDate = document.getElementById("dueDate").value;
+        const status = document.getElementById("status").value;
+        const remarks = document.getElementById("remarks").value;
+        const createdByName = document.getElementById("createdByName").value;
+        const createdById = document.getElementById("createdById").value;
+
+        fetch(API, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                title: title,
+                description: description,
+                dueDate: dueDate,
+                status: status,
+                remarks: remarks,
+                createdByName: createdByName,
+                createdById: createdById
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById("title").value = "";
+            document.getElementById("description").value = "";
+            document.getElementById("dueDate").value = "";
+            document.getElementById("status").value = "";
+            document.getElementById("remarks").value = "";
+            document.getElementById("createdByName").value = "";
+            document.getElementById("createdById").value = "";
+            loadTasks();
+        });
+    }
+
+    function deleteTask(id) {
+        fetch(API + "/" + id, {
+            method: "DELETE"
+        })
+        .then(response => response.text())
+        .then(data => loadTasks());
+    }
+
+    function editTask(id) {
+        const newTitle = prompt("Enter new title");
+        const newDesc = prompt("Enter new description");
+        const newDueDate = prompt("Enter new due date (yyyy-mm-dd)");
+        const newStatus = prompt("Enter new status");
+        const newRemarks = prompt("Enter new remarks");
+        const updatedByName = prompt("Enter updated by name");
+        const updatedById = prompt("Enter updated by id");
+
+        fetch(API + "/" + id, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                title: newTitle,
+                description: newDesc,
+                dueDate: newDueDate,
+                status: newStatus,
+                remarks: newRemarks,
+                updatedByName: updatedByName,
+                updatedById: updatedById
+            })
+        })
+        .then(response => response.json())
+        .then(data => loadTasks());
+    }
+
+    function searchTasks() {
+        const keyword = document.getElementById("searchKeyword").value;
+
+        fetch(API + "/search?keyword=" + encodeURIComponent(keyword))
+            .then(response => response.json())
+            .then(data => renderTasks(data));
+    }
+
+    function loadTasks() {
+        fetch(API)
+            .then(response => response.json())
+            .then(data => renderTasks(data));
+    }
+
+    function renderTasks(data) {
+        const list = document.getElementById("taskList");
+        list.innerHTML = "";
+
+        data.forEach(task => {
+            const li = document.createElement("li");
+
+            li.innerHTML =
+                "<b>Title:</b> " + task.title + " | " +
+                "<b>Description:</b> " + task.description + " | " +
+                "<b>Due Date:</b> " + task.dueDate + " | " +
+                "<b>Status:</b> " + task.status + " | " +
+                "<b>Remarks:</b> " + task.remarks + " | " +
+                "<b>Created On:</b> " + task.createdOn + " | " +
+                "<b>Updated On:</b> " + task.updatedOn + " | " +
+                "<b>Created By:</b> " + task.createdByName + " (" + task.createdById + ") | " +
+                "<b>Updated By:</b> " + task.updatedByName + " (" + task.updatedById + ") ";
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "Delete";
+            deleteBtn.onclick = function () {
+                deleteTask(task.id);
+            };
+
+            const editBtn = document.createElement("button");
+            editBtn.textContent = "Edit";
+            editBtn.onclick = function () {
+                editTask(task.id);
+            };
+
+            li.appendChild(document.createTextNode(" "));
+            li.appendChild(deleteBtn);
+            li.appendChild(document.createTextNode(" "));
+            li.appendChild(editBtn);
+
+            list.appendChild(li);
+        });
+    }
+
+    loadTasks();
+</script>
+
+</body>
+</html>
